@@ -1,0 +1,48 @@
+pipeline{
+    agent any
+    tools{
+        maven 'maven'
+    }
+    stages{
+        stage('code'){
+            steps{
+                git 'https://github.com/RAHAMSHAIK007/jenkins-java-project.git'
+            }
+        }
+        stage('Build'){
+            steps{
+                sh 'mvn compile'
+            }
+        }
+        stage('Test'){
+            steps{
+                sh 'mvn test'
+            }
+        }
+        stage('Artifacts'){
+            steps{
+                sh 'mvn package'
+            }
+        }
+        stage('S3 Bucket'){
+            steps{
+                s3Upload consoleLogLevel: 'INFO', dontSetBuildResultOnFailure: false, dontWaitForConcurrentBuildCompletion: false, entries: [[bucket: 'artifact-store01', excludedFile: '', flatten: false, gzipFiles: false, keepForever: false, managedArtifacts: false, noUploadOnFailure: false, selectedRegion: 'ap-south-1', showDirectlyInBrowser: false, sourceFile: 'target/NETFLIX-1.2.2.war', storageClass: 'STANDARD', uploadFromSlave: false, useServerSideEncryption: false]], pluginFailureResultConstraint: 'FAILURE', profileName: 'ritesh', userMetadata: []
+            }
+        }
+        stage('Deploying to Tomcat'){
+            steps{
+                deploy adapters: [tomcat9(alternativeDeploymentContext: '', credentialsId: '743c566c-ed79-4319-8f70-5740e1906d4c', path: '', url: 'http://13.200.14.157:8080/')], contextPath: 'netflix', war: 'target/NETFLIX-1.2.2.war'
+            }
+        }
+        
+        stage('Deployment'){
+            input{
+                message 'everything is fine'
+                ok 'yes'
+            }
+            steps{
+                echo 'Deployment is done to Tomcat'
+            }
+        }
+    }
+}
